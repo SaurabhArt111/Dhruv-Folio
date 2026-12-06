@@ -1,4 +1,3 @@
-
 {
   "rewrites": [
     {
@@ -8,6 +7,10 @@
     {
       "source": "/uploads/(.*)",
       "destination": "https://dhruvfolioapi.theoverlaylounge.io/uploads/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
