@@ -1,0 +1,29 @@
+/* Palette (from the supplied swatches): #051521 · #052630 · #4c7272 · #89b9b2 · #ced6d6 */
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f9f9; --bg-2: #eaf0ef; --surface: #ffffff; --surface-2: #ffffff;
+  --line: rgba(5, 21, 33, .13); --line-2: rgba(5, 21, 33, .28);
+  --ink: #051521; --ink-strong: #051521; --mute: rgba(5, 21, 33, .66);
+  --accent: #4c7272; --accent-2: #89b9b2; --fill: #052630; --on-fill: #ced6d6;
+  --glass: rgba(255, 255, 255, .82); --shadow: 0 24px 60px rgba(5, 21, 33, .18);
+  --ray: rgba(5, 38, 48, .14); --core-2: rgba(137, 185, 178, .6); --blend: normal;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #051521; --bg-2: #052630; --surface: #0a2431; --surface-2: #0e303d;
+  --line: rgba(206, 214, 214, .14); --line-2: rgba(206, 214, 214, .28);
+  --ink: #ced6d6; --ink-strong: #f2f6f5; --mute: rgba(206, 214, 214, .66);
+  --accent: #89b9b2; --accent-2: #4c7272; --fill: #89b9b2; --on-fill: #051521;
+  --glass: rgba(6, 28, 39, .74); --shadow: 0 24px 70px rgba(0, 0, 0, .5);
+  --ray: rgba(255, 255, 255, .24); --core-2: rgba(137, 185, 178, .5); --blend: screen;
+}
+:root {
+  --f-title: "Bricolage Grotesque", system-ui, sans-serif; --w-title: 800; --s-title: normal; --t-title: none; --l-title: -.02em;
+  --f-subtitle: "Caveat", cursive; --w-subtitle: 600; --s-subtitle: normal; --t-subtitle: none; --l-subtitle: 0em;
+  --f-body: "Figtree", system-ui, sans-serif; --w-body: 400; --s-body: normal; --t-body: none; --l-body: 0em;
+  --f-button: "Bricolage Grotesque", system-ui, sans-serif; --w-button: 700; --s-button: normal; --t-button: none; --l-button: 0em;
+  --f-nav: "Figtree", system-ui, sans-serif; --w-nav: 600; --s-nav: normal; --t-nav: none; --l-nav: 0em;
+  --radius: 22px; --ease: cubic-bezier(.22, 1, .36, 1); --wrap: 1360px; --gut: clamp(16px, 4vw, 56px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
