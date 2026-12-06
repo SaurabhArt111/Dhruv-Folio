@@ -1,1 +1,13 @@
-{ "rewrites": [{ "source": "/((?!assets/|shots/|.*\\..*).*)", "destination": "/index.html" }] }
+
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://dhruvfolioapi.theoverlaylounge.io/api/$1"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "https://dhruvfolioapi.theoverlaylounge.io/uploads/$1"
+    }
+  ]
+}
