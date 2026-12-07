@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { isExternal } from '../lib/hooks'
 import { isVideo } from '../lib/api'
 import { SOCIALS, SocialIcon } from '../lib/icons'
@@ -14,10 +15,76 @@ export function LinkButton({ to, children, variant = 'primary', icon = true, cla
     : <Link className={cls} to={to} {...rest}>{inner}</Link>
 }
 
-export function MediaView({ media, alt = '', className = '', play = false, eager = false }) {
+/**
+ * Picture or video.
+ *  fit="contain"  show the whole picture (letterboxed) instead of cropping it to the frame
+ *  play           videos start by themselves while on screen and pause when scrolled away (always muted, as browsers require)
+ *  controls       adds play/pause + sound buttons over a video (used on project pages)
+ *  onSize         (media, width, height) when the browser learns the real size (for files the server could not measure)
+ */
+export function MediaView({ media, alt = '', className = '', play = false, eager = false, fit = 'cover', controls = false, onSize }) {
+  const cls = `media ${fit === 'contain' ? 'media--contain' : ''} ${className}`
   if (!media?.url) return <div className={`media media--empty ${className}`} />
-  if (isVideo(media)) return <video className={`media ${className}`} src={media.url} muted loop playsInline preload="metadata" autoPlay={play} aria-label={alt || media.title} />
-  return <img className={`media ${className}`} src={media.url} alt={alt || media.alt || media.title || ''} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false" />
+  if (isVideo(media)) return <VideoView media={media} alt={alt} cls={cls} play={play} controls={controls} onSize={onSize} />
+  return <img className={cls} src={media.url} alt={alt || media.alt || media.title || ''} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false"
+    onLoad={onSize ? (e) => onSize(media, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) : undefined} />
+}
+
+function VideoView({ media, alt, cls, play, controls, onSize }) {
+  const ref = useRef(null)
+  const userPaused = useRef(false)
+  const [near, setNear] = useState(false)
+  const [paused, setPaused] = useState(!play)
+  const [muted, setMuted] = useState(true)
+  const [failed, setFailed] = useState(false)
+
+  // `muted` has to be a DOM property (React does not reliably write the attribute) or autoplay is blocked
+  useEffect(() => { if (ref.current) ref.current.muted = muted }, [muted])
+
+  useEffect(() => {
+    const v = ref.current
+    if (!v || !('IntersectionObserver' in window)) return
+    const warm = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '600px 0px' })
+    const live = new IntersectionObserver(([e]) => {
+      // isIntersecting is true for any overlap, so judge by how much of the video is actually on screen
+      if (e.intersectionRatio >= 0.35) { if (play && !userPaused.current) v.play().catch(() => setPaused(true)) }
+      else v.pause()
+    }, { threshold: [0, 0.35] })
+    warm.observe(v); live.observe(v)
+    return () => { warm.disconnect(); live.disconnect() }
+  }, [play])
+
+  const toggle = () => {
+    const v = ref.current; if (!v) return
+    if (v.paused) { userPaused.current = false; v.play().catch(() => {}) } else { userPaused.current = true; v.pause() }
+  }
+  if (failed) {
+    return (
+      <div className={`${cls} vid__fail`} role="img" aria-label={alt || media.title || 'Video'}>
+        <p>This video can’t be played in your browser.</p>
+        <a href={media.url} target="_blank" rel="noopener noreferrer">Open the file</a>
+      </div>
+    )
+  }
+  const video = (
+    <video
+      ref={ref} className={cls} src={`${media.url}#t=0.001`} muted loop playsInline disablePictureInPicture
+      preload={near || play ? 'auto' : 'metadata'} aria-label={alt || media.title}
+      onPlay={() => setPaused(false)} onPause={() => setPaused(true)} onError={() => setFailed(true)}
+      onLoadedMetadata={onSize ? (e) => onSize(media, e.currentTarget.videoWidth, e.currentTarget.videoHeight) : undefined}
+    />
+  )
+  if (!controls) return video
+  return (
+    <span className="vid">
+      {video}
+      <button type="button" className="vid__tap" onClick={toggle} aria-label={paused ? 'Play video' : 'Pause video'} />
+      <span className="vid__bar">
+        <button type="button" onClick={toggle} aria-label={paused ? 'Play video' : 'Pause video'}>{paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>
+        <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}</button>
+      </span>
+    </span>
+  )
 }
 
 export function Socials({ socials = [], className = '', labels = false }) {

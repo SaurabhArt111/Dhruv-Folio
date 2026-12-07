@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { LinkButton, MediaView } from '../Bits'
+import { frameRatio } from '../../lib/media'
 import Doodle from '../Doodle'
 import { pad, toCards, useMedia } from '../../lib/hooks'
 import { Shell } from './Shell'
@@ -263,7 +264,7 @@ function Detail({ cards, index, origin, onIndex, onClose }) {
       <div className="detail__panel">
         <button type="button" ref={closeRef} className="icon-btn detail__close" onClick={onClose} aria-label="Close"><X size={20} /></button>
         <div className="detail__media">
-          <div className="detail__frame"><MediaView media={media[mi]} alt={c.title} play eager className="detail__img" /></div>
+          <div className="detail__frame" style={{ '--r': frameRatio(media[mi]).toFixed(3) }}><MediaView media={media[mi]} alt={c.title} play eager fit="contain" className="detail__img" /></div>
           {media.length > 1 && (
             <div className="detail__thumbs">
               {media.map((m, i) => <button key={i} type="button" className={i === mi ? 'is-on' : ''} onClick={() => setMi(i)} aria-label={`Show image ${i + 1}`}><MediaView media={m} alt="" /></button>)}

@@ -47,7 +47,8 @@
 .detail__panel > * { pointer-events: auto; }
 @keyframes detailIn { from { opacity: 0; transform: scale(.55); } }
 .detail__close { position: absolute; top: clamp(14px, 3vw, 28px); right: var(--gut); z-index: 3; background: var(--glass); }
-.detail__frame { border: clamp(6px, 1vw, 12px) solid var(--pa); border-radius: clamp(18px, 2.4vw, 30px); overflow: hidden; aspect-ratio: 3 / 2; background: var(--surface); box-shadow: 0 0 90px color-mix(in srgb, var(--pa) 40%, transparent); }
+.detail__frame { border: clamp(6px, 1vw, 12px) solid var(--pa); border-radius: clamp(18px, 2.4vw, 30px); overflow: hidden; aspect-ratio: var(--r, 1.5); width: min(100%, calc((100vh - 13rem) * var(--r, 1.5))); margin-inline: auto; background: var(--surface); box-shadow: 0 0 90px color-mix(in srgb, var(--pa) 40%, transparent); }
+@supports (height: 100svh) { .detail__frame { width: min(100%, calc((100svh - 13rem) * var(--r, 1.5))); } }
 .detail__img { position: static; }
 .detail__thumbs { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; padding-bottom: 4px; }
 .detail__thumbs button { width: 74px; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; border: 2px solid transparent; opacity: .6; flex: none; transition: all .25s; }

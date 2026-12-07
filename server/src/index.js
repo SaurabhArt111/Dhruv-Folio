@@ -23,7 +23,7 @@ import Enquiry from './models/Enquiry.js'
 import Page from './models/Page.js'
 import Backup from './models/Backup.js'
 import { ensureAdmin, seedSample } from './services/seed.js'
-import { runMigrations } from './services/migrate.js'
+import { backfillMediaDims, runMigrations } from './services/migrate.js'
 import { asyncHandler } from './utils/helpers.js'
 
 const app = express()
@@ -78,6 +78,7 @@ async function start() {
   await ensureAdmin()
   if (config.seedSample) await seedSample()
   await runMigrations()
+  await backfillMediaDims().catch((e) => console.warn('[migrate] media sizes skipped:', e.message))
   app.listen(config.port, () => console.log(`[api] http://localhost:${config.port}`))
 }
 start().catch((e) => { console.error(e); process.exit(1) })

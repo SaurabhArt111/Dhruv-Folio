@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react"
 const CAMERA_DISTANCE = 900
 const PERSPECTIVE = 45
 const DECK_MIN = 20
+const MAX_TEX = 1280 // larger pictures are scaled down before upload: sharper at card size and lighter on memory
 
 interface CameraGroup { tilt?: number; angle?: number }
 interface Props {
@@ -211,7 +212,7 @@ export default function StackedCarousel3D(props: Props) {
         gl.uniform1i(uTex, 0)
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
 
-        interface Slot { tex: WebGLTexture; ready: boolean }
+        interface Slot { tex: WebGLTexture; ready: boolean; aspect: number }
         let slots: Slot[] = []
         function newTexture() {
             const t = gl.createTexture()!
@@ -232,14 +233,16 @@ export default function StackedCarousel3D(props: Props) {
         function buildMedia() {
             disposeSlots()
             slots = propsRef.current.items.map((src) => {
-                const slot: Slot = { tex: newTexture(), ready: false }
+                const slot: Slot = { tex: newTexture(), ready: false, aspect: propsRef.current.imageWidth / propsRef.current.imageHeight }
                 const img = new Image()
                 img.crossOrigin = "anonymous"
                 img.onload = () => {
                     // NPOT-safe: no mipmaps; scale SVGs/odd sizes through a canvas so size is always known
+                    // remember the picture's real shape so its card can match it (no stretching, nothing cropped)
+                    if (img.naturalWidth && img.naturalHeight) slot.aspect = Math.min(2.6, Math.max(0.4, img.naturalWidth / img.naturalHeight))
                     let source: TexImageSource = img
-                    if (!img.naturalWidth || Math.max(img.naturalWidth, img.naturalHeight) > 1600) {
-                        const k = Math.min(1, 1600 / Math.max(img.naturalWidth || 1200, img.naturalHeight || 800))
+                    if (!img.naturalWidth || Math.max(img.naturalWidth, img.naturalHeight) > MAX_TEX) {
+                        const k = Math.min(1, MAX_TEX / Math.max(img.naturalWidth || 1200, img.naturalHeight || 800))
                         const c = document.createElement("canvas")
                         c.width = Math.round((img.naturalWidth || 1200) * k); c.height = Math.round((img.naturalHeight || 800) * k)
                         c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
@@ -438,8 +441,12 @@ export default function StackedCarousel3D(props: Props) {
                 it.bz = norm
                 let tz = norm
                 let ty = POS_Y
-                let tsx = c.imageWidth
-                let tsy = c.imageHeight
+                // every card keeps the shape of its picture; all cards cover the same area, so tall and wide ones feel equally big
+                const sl = slots.length ? slots[i % slots.length] : null
+                const asp = sl && sl.ready ? sl.aspect : c.imageWidth / c.imageHeight
+                const area = c.imageWidth * c.imageHeight
+                let tsx = Math.sqrt(area * asp)
+                let tsy = Math.sqrt(area / asp)
                 const depthFactor = (maxZ - norm) / totalDepth
                 const itemProg = Math.max(0, Math.min(1, (introProg - depthFactor * 0.4) / 0.6))
                 const ease = 1 - Math.pow(1 - itemProg, 3)

@@ -1,10 +1,21 @@
 import Project from '../models/Project.js'
 import Media from '../models/Media.js'
+import { orientationOf } from '../utils/mediaProbe.js'
 
-const m = (x) => (x && x.url ? { _id: x._id, url: x.url, kind: x.kind, title: x.title || '', alt: x.alt || '' } : null)
+// orientation: the admin's choice wins (per project item, then per media file); otherwise it is detected from the pixel size.
+// '' means unknown yet: the browser measures it and the page lays itself out once it knows.
+const m = (x, override = '') => {
+  if (!x || !x.url) return null
+  const own = x.orientation && x.orientation !== 'auto' ? x.orientation : ''
+  return {
+    _id: x._id, url: x.url, kind: x.kind, title: x.title || '', alt: x.alt || '',
+    width: x.width || 0, height: x.height || 0,
+    orientation: override || own || orientationOf(x.width, x.height),
+  }
+}
 
 export function serializeProject(p) {
-  const media = (p.media || []).map((it) => (it.media && it.media.url ? { ...m(it.media), caption: it.caption || '' } : null)).filter(Boolean)
+  const media = (p.media || []).map((it) => (it.media && it.media.url ? { ...m(it.media, it.orientation), caption: it.caption || '' } : null)).filter(Boolean)
   const cover = m(p.cover) || media[0] || null
   return {
     _id: p._id, slug: p.slug, title: p.title, subtitle: p.subtitle, description: p.description,
@@ -28,7 +39,7 @@ export async function resolveSections(sections = []) {
     else if (s.source === 'category') projects = visible.filter((p) => (p.category || '').toLowerCase() === (s.category || '').toLowerCase())
     else if (s.source === 'all' || s.source === undefined) projects = visible
     if (s.limit > 0) projects = projects.slice(0, s.limit)
-    const media = (s.mediaIds || []).map((id) => mById.get(String(id))).filter(Boolean).map(m)
+    const media = (s.mediaIds || []).map((id) => mById.get(String(id))).filter(Boolean).map((d) => m(d))
     return { ...s, projects: s.source === 'media' || s.source === 'none' ? [] : projects.map(serializeProject), media }
   })
 }

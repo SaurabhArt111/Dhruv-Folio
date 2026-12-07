@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUp, Mail, MapPin, Phone, CalendarCheck } from 'lucide-react'
 import PredictiveArc from './gl/PredictiveArc'
@@ -6,20 +6,39 @@ import Doodle from './Doodle'
 import { LinkButton, Socials } from './Bits'
 import { useSite } from '../context/SiteContext'
 import { api } from '../lib/api'
+import { resolveCssColor } from '../lib/color'
+
+// Arc dots are painted by WebGL, so they need real colours: read what the footer's theme variables resolve to right now.
+function useArcColors(ref, deps) {
+  const [c, setC] = useState({ bg: '#051521', base: '#0e3943', accent: '#89b9b2', high: '#ced6d6' })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const r = (v, fb) => resolveCssColor(v, fb, el)
+    // wait a tick: the theme attribute and colour overrides are applied by SiteProvider's own effects, which run after this component's
+    const t = setTimeout(() => setC({ bg: r('var(--fb)', '#051521'), base: r('color-mix(in srgb, var(--fb) 76%, var(--accent-2))', '#0e3943'), accent: r('var(--fa)', '#89b9b2'), high: r('var(--fi)', '#ced6d6') }), 40)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return c
+}
 
 export default function Footer() {
-  const { settings, nav } = useSite()
+  const { settings, nav, resolved } = useSite()
   const f = settings.footer || {}
   const c = settings.contact || {}
   const [recent, setRecent] = useState([])
+  const ref = useRef(null)
+  const forceDark = f.style === 'dark'
+  const arc = useArcColors(ref, [resolved, forceDark, settings.theme])
   useEffect(() => { api('/api/projects').then((l) => setRecent(l.slice(0, 4))).catch(() => {}) }, [])
   const links = nav.map((p) => ({ label: p.label, to: p.slug === 'home' ? '/' : `/${p.slug}` }))
 
   return (
-    <footer className="footer" data-theme="dark">
+    <footer ref={ref} className="footer" data-theme={forceDark ? 'dark' : undefined}>
       {f.showArc !== false && (
         <div className="footer__arc" aria-hidden="true">
-          <PredictiveArc background="#051521" baseColor="#0e3943" accentColor="#89b9b2" highlight="#ced6d6" density={90} dotSize={100} speed={40} hover={70} />
+          <PredictiveArc background={arc.bg} baseColor={arc.base} accentColor={arc.accent} highlight={arc.high} density={90} dotSize={100} speed={40} hover={70} />
         </div>
       )}
       <div className="wrap footer__inner">

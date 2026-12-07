@@ -19,10 +19,11 @@ export async function api(path, { method = 'GET', body, admin = false, form } = 
 export const adm = (path, opts = {}) => api(`/api/admin${path}`, { ...opts, admin: true })
 
 /** Upload with progress. items: [{file, path}] (path = relative path for folder uploads). */
-export function uploadFiles(items, { mode = 'library', onProgress } = {}) {
+export function uploadFiles(items, { mode = 'library', orientation = 'auto', onProgress } = {}) {
   return new Promise((resolve, reject) => {
     const fd = new FormData()
     fd.append('mode', mode)
+    fd.append('orientation', orientation)
     fd.append('paths', JSON.stringify(items.map((i) => i.path || i.file.name)))
     items.forEach((i) => fd.append('files', i.file, i.file.name))
     const xhr = new XMLHttpRequest()

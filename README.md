@@ -63,3 +63,13 @@ npm run dev                    # API on :5000, site on http://localhost:5173
 * Live updates use server-sent events on `/api/enquiries/stream` (visitors) and `/api/admin/enquiries/events` (admin). They work with plain Node. Behind nginx, keep `proxy_buffering off;` for `/api/` (the server also sends `X-Accel-Buffering: no`).
 * The live channel lives in the server process. If you run more than one server instance, put Redis pub/sub behind `publish()` in `server/src/services/live.js`.
 * Chat replies are not emailed by default. Tick “Also email a copy” in the admin for important ones (needs SMTP). The choice is remembered.
+
+
+## Media shape, video, colours & footer (latest changes)
+
+* **Orientation-aware project pages.** Each file's size is read on upload (images, MP4/MOV on the server; WebM and anything else is measured by the browser once and saved). Wide pictures get a full-width row, tall/square ones are paired side by side with equal heights, and a lone tall picture sits on its own stage with a blurred backdrop. Nothing is cropped and no row is taller than the browser window.
+* **Choose the shape yourself.** *Shape of new uploads* (Auto-detect / Landscape / Portrait / Square) next to every upload box; per file in the project editor ("Shape on the site"); and in the Media library file details. Existing uploads get their size read automatically on the next server start.
+* **Video.** Plays only while on screen, always muted for autoplay, tap to pause, sound button, a friendly message when a file can't be played. Re-encode phone videos as H.264 MP4 with `-movflags +faststart` for fastest start.
+* **The deep stack** cards now keep each picture's real shape. The project grid has a new *auto* card shape (default).
+* **Colour inputs** accept HEX (`#4c7272`, `#4c7`, `#4c727280`) or RGB/RGBA/HSL: project accent colour and the new *Theme & fonts → Theme colours* (light and dark separately).
+* **Footer follows the theme** (Site & hero → Footer → *Footer colours* can force the old always-dark look).

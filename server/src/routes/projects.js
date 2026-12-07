@@ -5,16 +5,21 @@ import { asyncHandler, uniqueSlug } from '../utils/helpers.js'
 
 const r = Router()
 const pop = [{ path: 'cover' }, { path: 'media.media' }]
+// accent colours are used in inline styles: accept hex / rgb() / hsl() only
+const COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([\d.,%\s/deg-]+\))$/i
+const ORIENT = ['', 'landscape', 'portrait', 'square']
 const FIELDS = ['title', 'subtitle', 'description', 'link', 'linkLabel', 'accent', 'year', 'category', 'tags', 'stats', 'details', 'visible', 'featured']
 
 function pick(body) {
   const o = {}
   for (const k of FIELDS) if (body[k] !== undefined) o[k] = body[k]
   if (body.cover !== undefined) o.cover = body.cover?._id || body.cover || null
-  if (Array.isArray(body.media)) o.media = body.media.filter((m) => m.media).map((m) => ({ media: m.media._id || m.media, caption: m.caption || '' }))
+  if (Array.isArray(body.media)) o.media = body.media.filter((m) => m.media).map((m) => ({ media: m.media._id || m.media, caption: m.caption || '', orientation: ORIENT.includes(m.orientation) ? m.orientation : '' }))
   if (Array.isArray(o.stats)) o.stats = o.stats.filter((s) => s.value || s.label)
   if (Array.isArray(o.details)) o.details = o.details.filter((s) => s.label || s.value)
   if (typeof o.link === 'string') o.link = o.link.trim()
+  if (o.accent !== undefined && !COLOR_RE.test(String(o.accent).trim())) delete o.accent
+  else if (o.accent !== undefined) o.accent = String(o.accent).trim()
   return o
 }
 

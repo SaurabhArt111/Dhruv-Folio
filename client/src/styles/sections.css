@@ -36,6 +36,7 @@
 .pcard { display: block; }
 .pcard__media { position: relative; display: block; overflow: hidden; border-radius: var(--radius); aspect-ratio: 3 / 2; border: 3px solid transparent; transition: border-color .35s, transform .6s var(--ease); background: var(--surface); }
 .aspect-portrait .pcard__media { aspect-ratio: 4 / 5; } .aspect-square .pcard__media { aspect-ratio: 1; }
+.aspect-auto .pcard__media { aspect-ratio: var(--ar, 1.5); }
 .pcard__media .media { transition: transform 1s var(--ease); }
 .pcard:hover .pcard__media { border-color: var(--pa); transform: rotate(-1deg) scale(.985); }
 .pcard:hover .media { transform: scale(1.07); }
@@ -127,19 +128,58 @@
 .proj__rows > div { display: flex; justify-content: space-between; gap: 18px; padding: 12px 0; border-top: 1px solid var(--line-2); }
 .proj__rows dt { color: var(--mute); } .proj__rows dd { text-align: right; font-weight: 600; }
 .proj__facts .tags { margin-top: 18px; }
-.proj__hero { border-radius: clamp(18px, 3vw, 36px); overflow: hidden; border: clamp(4px, .7vw, 8px) solid var(--pa); background: var(--surface); }
-.proj__hero .media { height: auto; max-height: 86svh; }
-.proj__cap, .proj__gallery figcaption { padding: 12px 16px; color: var(--mute); font-size: .9rem; }
 .proj__stack { margin: clamp(20px, 4vw, 56px) 0; }
-.proj__gallery { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 28px); margin-top: clamp(20px, 3vw, 40px); }
-.proj__gallery figure { border-radius: var(--radius); overflow: hidden; background: var(--surface); }
-.proj__gallery .media { height: auto; }
 .proj__next { position: relative; display: grid; gap: 4px; margin-top: clamp(48px, 8vw, 110px); padding: clamp(28px, 5vw, 64px); border-radius: clamp(22px, 3vw, 40px); overflow: hidden; isolation: isolate; border: 1px solid var(--line-2); }
 .proj__next .t-sub { color: var(--accent); font-size: 1.6rem; }
 .proj__next strong { display: flex; align-items: center; gap: 16px; font-family: var(--f-title); font-weight: var(--w-title); letter-spacing: var(--l-title); font-size: clamp(2.2rem, 8vw, 6.5rem); line-height: 1; color: var(--ink-strong); }
 .proj__next strong svg { transition: transform .5s var(--ease); flex: none; } .proj__next:hover strong svg { transform: translateX(14px); }
 .proj__next > .media { position: absolute; inset: 0; z-index: -1; opacity: .18; filter: saturate(.8); transition: opacity .5s, transform 1.2s var(--ease); }
 .proj__next:hover > .media { opacity: .4; transform: scale(1.04); }
+
+
+/* project media: every picture / video keeps its own shape and is always fully visible inside the browser window */
+.proj { --fit-h: calc(100vh - 5.5rem); }
+@supports (height: 100svh) { .proj { --fit-h: calc(100svh - 5.5rem); } }
+.pg { --gap: clamp(10px, 1.8vw, 24px); position: relative; margin-top: var(--gap); }
+.pg--hero { margin-top: 0; }
+.pg__row { display: flex; align-items: flex-start; gap: var(--gap); width: 100%; margin-inline: auto;
+  /* height of the row (= width / sum of ratios) can never exceed the window height */
+  max-width: calc(var(--fit-h) * var(--sum) + var(--gap) * (var(--n) - 1)); }
+.pf { flex: calc(var(--r) * 1000) 1 0%; min-width: 0; position: relative; } /* x1000: a grow factor below 1 would leave part of the row empty */
+.pf__frame { position: relative; width: 100%; aspect-ratio: var(--r); overflow: hidden; border-radius: var(--radius); background: var(--surface); isolation: isolate; }
+.pf__frame > .media, .pf__frame > .vid { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pf__frame .vid > .media { width: 100%; height: 100%; }
+.media--contain { object-fit: contain; background: transparent; }
+.pf__amb, .pg__amb { position: absolute; inset: -12%; z-index: -1; background-size: cover; background-position: center; filter: blur(34px) saturate(1.25); opacity: .7; transform: scale(1.1); }
+.pf figcaption { padding: 10px 6px 0; color: var(--mute); font-size: .9rem; }
+/* hero: accent frame like before */
+.pg--hero .pf__frame { border: clamp(4px, .7vw, 8px) solid var(--pa); border-radius: clamp(18px, 3vw, 36px); }
+/* a single tall / square picture sits on its own stage instead of leaving half a row empty */
+.pg--solo { padding: clamp(14px, 3vw, 40px) 0; border-radius: clamp(18px, 3vw, 36px); overflow: hidden; isolation: isolate;
+  background: color-mix(in srgb, var(--pa) 14%, var(--surface)); border: 1px solid var(--line); }
+.pg--solo .pg__amb { inset: -20%; opacity: .5; z-index: -1; }
+.pg--solo .pg__row { padding-inline: clamp(14px, 3vw, 40px); max-width: calc(var(--fit-h) * var(--sum) + 2 * clamp(14px, 3vw, 40px)); }
+.pg--solo .pf__frame { box-shadow: 0 30px 70px rgba(0, 0, 0, .28); }
+.pg--solo.pg--hero .pf__frame { border-width: clamp(3px, .5vw, 6px); }
+.proj__rows-wrap { margin-top: clamp(20px, 3vw, 40px); }
+.proj__rows-wrap > .pg:first-child { margin-top: 0; }
+
+/* video: tap to play / pause, tiny control bar, graceful error */
+.vid { position: relative; display: block; }
+.vid > .media { display: block; }
+.vid__tap { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; background: none; }
+.vid__bar { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; opacity: 0; transition: opacity .25s; }
+.vid:hover .vid__bar, .vid:focus-within .vid__bar { opacity: 1; }
+@media (hover: none) { .vid__bar { opacity: 1; } }
+.vid__bar button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(5, 21, 33, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .22); transition: transform .25s var(--ease), background .2s; }
+.vid__bar button:hover { background: rgba(5, 21, 33, .85); transform: scale(1.08); }
+.vid__fail { display: grid; place-content: center; gap: 8px; text-align: center; padding: 20px; color: var(--mute); background: var(--surface); font-size: .95rem; }
+.vid__fail a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .pg__row { gap: 8px; } .pg { --gap: 8px; }
+  .pf figcaption { font-size: .8rem; padding-top: 6px; }
+}
 
 /* responsive: every grid keeps two columns on phones */
 @media (max-width: 1000px) {

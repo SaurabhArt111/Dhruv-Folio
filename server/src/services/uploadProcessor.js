@@ -4,6 +4,7 @@ import AdmZip from 'adm-zip'
 import Media from '../models/Media.js'
 import Project from '../models/Project.js'
 import { config } from '../config.js'
+import { probeFile } from '../utils/mediaProbe.js'
 import { kindOf, mimeOf, titleFromFilename, uid, uniqueSlug } from '../utils/helpers.js'
 
 fs.mkdirSync(config.uploadDir, { recursive: true })
@@ -19,7 +20,7 @@ const pretty = (s) => s.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
  *   - loose files        -> one project per file, titled by file name
  *   - files in a folder  -> one project per folder, titled by folder name
  */
-export async function ingest(files, paths = [], mode = 'library') {
+export async function ingest(files, paths = [], mode = 'library', orientation = 'auto') {
   const staged = [], skipped = []
   for (let i = 0; i < files.length; i++) {
     const f = files[i]
@@ -56,7 +57,9 @@ export async function ingest(files, paths = [], mode = 'library') {
   const media = []
   for (const s of staged) {
     const parts = s.rel.split('/')
+    const size = probeFile(path.join(config.uploadDir, s.filename)) || {}
     const doc = await Media.create({
+      width: size.width || 0, height: size.height || 0, orientation,
       title: titleFromFilename(parts.at(-1)), filename: s.filename, originalName: parts.at(-1),
       url: `/uploads/${s.filename}`, mime: mimeOf(s.filename), kind: s.kind, size: s.size, folder: parts.length > 1 ? parts[0] : '',
     })

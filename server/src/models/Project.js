@@ -6,7 +6,7 @@ const s = new mongoose.Schema({
   description: { type: String, default: '' },
   slug: { type: String, required: true, unique: true },
   cover: { type: ObjectId, ref: 'Media', default: null },
-  media: [{ media: { type: ObjectId, ref: 'Media' }, caption: { type: String, default: '' }, _id: false }],
+  media: [{ media: { type: ObjectId, ref: 'Media' }, caption: { type: String, default: '' }, orientation: { type: String, default: '' }, _id: false }],
   link: { type: String, default: '' },
   linkLabel: { type: String, default: '' }, // blank => "Visit"
   accent: { type: String, default: '#89b9b2' },

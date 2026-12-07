@@ -9,9 +9,18 @@ import Sortable from './ui/Sortable'
 import { useToast } from './ui/Toast'
 import { useUpload } from './ui/useUpload'
 import { ap } from '../lib/adminPath'
+import ColorField from './ui/ColorField'
+import { ORIENT_LABEL, orientationOfSize } from '../lib/media'
 
 const SWATCHES = ['#89b9b2', '#4c7272', '#e5694a', '#f2b84b', '#7a6cf0', '#3fa7d6', '#d9577f', '#5fbf7a', '#ced6d6']
 const blank = { title: '', slug: '', subtitle: '', description: '', link: '', linkLabel: '', accent: '#89b9b2', year: String(new Date().getFullYear()), category: '', tags: [], stats: [], details: [], visible: true, cover: null, media: [] }
+
+// what "Auto" means for this file: the admin's library choice, else the detected shape, else "measured in the browser"
+const detectedLabel = (m) => {
+  const own = m.orientation && m.orientation !== 'auto' ? m.orientation : ''
+  const o = own || orientationOfSize(m.width, m.height)
+  return o ? `Auto · ${o}` : 'Auto'
+}
 
 export default function ProjectEditor() {
   const { id } = useParams()
@@ -24,6 +33,7 @@ export default function ProjectEditor() {
   const [pick, setPick] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [upOrient, setUpOrient] = useState('auto') // orientation applied to the files being uploaded
 
   useEffect(() => {
     if (!isNew) adm(`/projects/${id}`).then(setP).catch((e) => toast(e.message, 'err'))
@@ -38,8 +48,8 @@ export default function ProjectEditor() {
   const coverId = useMemo(() => p?.cover?._id || p?.cover, [p])
   if (!p) return <p className="muted">Loading…</p>
 
-  const addMedia = (docs) => set({ media: [...p.media, ...docs.map((m) => ({ media: m, caption: '' }))], cover: p.cover || docs[0] })
-  const onFiles = async (items) => { const r = await upload(items); if (r?.media.length) addMedia(r.media) }
+  const addMedia = (docs) => set({ media: [...p.media, ...docs.map((m) => ({ media: m, caption: '', orientation: '' }))], cover: p.cover || docs[0] })
+  const onFiles = async (items) => { const r = await upload(items, 'library', upOrient); if (r?.media.length) addMedia(r.media) }
   const removeMedia = (i) => {
     const gone = p.media[i].media
     const media = p.media.filter((_, k) => k !== i)
@@ -49,7 +59,7 @@ export default function ProjectEditor() {
     if (!p.title.trim()) return toast('Give the project a title first', 'err')
     setSaving(true)
     try {
-      const body = { ...p, tags: p.tags, cover: p.cover?._id || p.cover || null, media: p.media.map((m) => ({ media: m.media._id || m.media, caption: m.caption })) }
+      const body = { ...p, tags: p.tags, cover: p.cover?._id || p.cover || null, media: p.media.map((m) => ({ media: m.media._id || m.media, caption: m.caption, orientation: m.orientation || '' })) }
       const r = isNew ? await adm('/projects', { method: 'POST', body }) : await adm(`/projects/${id}`, { method: 'PUT', body })
       setDirty(false); toast('Saved')
       if (isNew) nav(ap(`/projects/${r._id}`), { replace: true }); else setP(r)
@@ -88,11 +98,8 @@ export default function ProjectEditor() {
           </div>
           {p.link && <a className="btn-preview" href={p.link} target="_blank" rel="noreferrer">{p.linkLabel || 'Visit'} ↗</a>}
           <h2 style={{ marginTop: 22 }}>Appearance</h2>
-          <Field label="Accent colour" hint="Used for the card border, dot and detail frame">
-            <div className="swatches">
-              {SWATCHES.map((c) => <button key={c} type="button" style={{ background: c }} className={p.accent === c ? 'is-on' : ''} onClick={() => set({ accent: c })} aria-label={c} />)}
-              <input type="color" value={p.accent} onChange={(e) => set({ accent: e.target.value })} aria-label="Custom colour" />
-            </div>
+          <Field label="Accent colour" hint="Used for the card border, dot and detail frame. Type a HEX code (#e5694a) or RGB (rgb(229, 105, 74)), or use the picker.">
+            <ColorField value={p.accent} onChange={(accent) => set({ accent })} swatches={SWATCHES} label="Accent colour" />
           </Field>
           <Toggle checked={p.visible} onChange={(v) => set({ visible: v })} label="Visible on the site" />
         </section>
@@ -101,6 +108,13 @@ export default function ProjectEditor() {
       <section className="panel">
         <h2>Media <small className="muted">({p.media.length}) · first is the default cover, ★ picks another</small></h2>
         <DropZone onItems={onFiles} exts={MEDIA_EXTS} busy={busy} progress={progress} label="Drop images, videos, a folder or a .zip" hint="They are added to this project and to your media library." compact />
+        <div className="orient">
+          <span>Shape of new uploads</span>
+          <select value={upOrient} onChange={(e) => setUpOrient(e.target.value)} aria-label="Shape of new uploads">
+            {Object.entries(ORIENT_LABEL).map(([v, l]) => <option key={v} value={v}>{l === 'Auto-detect' ? 'Auto-detect (recommended)' : l}</option>)}
+          </select>
+          <small className="muted">Auto reads the picture's size, so tall and wide ones are laid out differently on the site. You can still change each file below.</small>
+        </div>
         <div className="row" style={{ margin: '10px 0 16px' }}><button className="abtn" onClick={() => setPick(true)}><Library size={16} /> Choose from library</button></div>
         <Sortable items={p.media} onChange={(media) => set({ media })} getKey={(m, i) => (m.media._id || i)} className="media-rows" empty={<p className="muted"><ImagePlus size={16} /> No media yet.</p>}
           render={(m, i, c) => (
@@ -108,6 +122,9 @@ export default function ProjectEditor() {
               {c.grip}{c.arrows}
               <div className="mrow__thumb"><Thumb media={m.media} />{(coverId === m.media._id) && <b title="Cover"><Star size={12} fill="currentColor" /></b>}</div>
               <div className="mrow__f"><span className="small muted">{m.media.title}</span><input placeholder="Caption (optional)" value={m.caption} onChange={(e) => set({ media: p.media.map((x, k) => (k === i ? { ...x, caption: e.target.value } : x)) })} /></div>
+              <select className="mrow__o" value={m.orientation || ''} onChange={(e) => set({ media: p.media.map((x, k) => (k === i ? { ...x, orientation: e.target.value } : x)) })} aria-label="Shape on the site" title="Shape on the site">
+                <option value="">{detectedLabel(m.media)}</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option><option value="square">Square</option>
+              </select>
               <button className="abtn abtn--icon" onClick={() => set({ cover: m.media })} aria-label="Use as cover" title="Use as cover"><Star size={17} fill={coverId === m.media._id ? 'currentColor' : 'none'} /></button>
               <button className="abtn abtn--icon abtn--dangerx" onClick={() => removeMedia(i)} aria-label="Remove from project"><X size={17} /></button>
             </div>

@@ -1,10 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { fontVars, googleFontsHref } from '../lib/fontCatalog'
+import { onColor, toCss } from '../lib/color'
 
 const Ctx = createContext(null)
 export const useSite = () => useContext(Ctx)
 const THEME_KEY = 'folio_theme'
+
+/** Admin colour overrides (Theme & fonts → Theme colours) → a stylesheet. Colours are rebuilt from parsed numbers, never pasted raw. */
+function themeCss(colors = {}) {
+  return ['light', 'dark'].map((mode) => {
+    const c = colors?.[mode] || {}
+    const g = (k) => toCss(c[k])
+    const v = []
+    if (g('bg')) v.push(`--bg:${g('bg')}`, `--bg-2:color-mix(in srgb, ${g('bg')} 92%, var(--ink))`)
+    if (g('surface')) v.push(`--surface:${g('surface')}`, `--surface-2:${g('surface')}`)
+    if (g('ink')) v.push(`--ink:${g('ink')}`, `--ink-strong:${g('ink')}`, `--mute:color-mix(in srgb, ${g('ink')} 66%, transparent)`, `--line:color-mix(in srgb, ${g('ink')} 14%, transparent)`, `--line-2:color-mix(in srgb, ${g('ink')} 28%, transparent)`)
+    if (g('accent')) v.push(`--accent:${g('accent')}`)
+    if (g('accent2')) v.push(`--accent-2:${g('accent2')}`)
+    if (g('fill')) v.push(`--fill:${g('fill')}`, `--on-fill:${onColor(c.fill)}`)
+    return v.length ? `${mode === 'light' ? ':root[data-theme="light"], [data-theme="light"]' : '[data-theme="dark"]'}{${v.join(';')}}` : ''
+  }).join('\n')
+}
 
 export function SiteProvider({ children }) {
   const [site, setSite] = useState(null)
@@ -28,8 +45,15 @@ export function SiteProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', resolved === 'dark' ? '#051521' : '#f7f9f9')
-  }, [resolved])
+    const own = toCss(settings?.theme?.colors?.[resolved]?.bg)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', own || (resolved === 'dark' ? '#051521' : '#f7f9f9'))
+  }, [resolved, settings])
+
+  useEffect(() => {
+    let st = document.getElementById('theme-colors')
+    if (!st) { st = document.createElement('style'); st.id = 'theme-colors'; document.head.appendChild(st) }
+    st.textContent = themeCss(settings?.theme?.colors)
+  }, [settings?.theme?.colors]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // fonts + doodles
   useEffect(() => {

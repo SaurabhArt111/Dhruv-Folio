@@ -167,6 +167,14 @@ export default function Site() {
               <Field label="Copyright note"><input {...bind('footer.copyright')} /></Field>
               <Field label="Credit line"><input {...bind('footer.credit')} /></Field>
             </div>
+            <div className="fields" style={{ marginBottom: 12 }}>
+              <Field label="Footer colours" hint="Follow the theme: light footer in the light theme, dark footer in the dark theme. Colours come from Theme & fonts → Theme colours.">
+                <select value={s.footer?.style || 'theme'} onChange={(e) => setPath('footer.style', e.target.value)}>
+                  <option value="theme">Follow the theme (recommended)</option>
+                  <option value="dark">Always dark</option>
+                </select>
+              </Field>
+            </div>
             <Toggle checked={s.footer?.showArc !== false} onChange={(v) => setPath('footer.showArc', v)} label="Show the Predictive Arc animation behind the footer" />
           </section>
           <section className="panel">

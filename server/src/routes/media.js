@@ -8,6 +8,7 @@ import { ingest } from '../services/uploadProcessor.js'
 import { scheduleAutoBackup } from '../services/backup.js'
 import { config } from '../config.js'
 import { asyncHandler } from '../utils/helpers.js'
+import { ORIENTATIONS } from '../utils/mediaProbe.js'
 
 const r = Router()
 const parse = (v, d) => { try { return JSON.parse(v) } catch { return d } }
@@ -27,14 +28,22 @@ r.get('/', asyncHandler(async (req, res) => {
 // Files, folders (paths[]) and .zip archives. mode=projects also creates one project per file/folder.
 r.post('/upload', mediaUpload.any(), asyncHandler(async (req, res) => {
   const paths = parse(req.body.paths, [])
-  const out = await ingest(req.files || [], paths, req.body.mode === 'projects' ? 'projects' : 'library')
+  const orientation = ORIENTATIONS.includes(req.body.orientation) ? req.body.orientation : 'auto'
+  const out = await ingest(req.files || [], paths, req.body.mode === 'projects' ? 'projects' : 'library', orientation)
   if (out.projects.length) scheduleAutoBackup()
   res.status(201).json(out)
 }))
 
 r.patch('/:id', asyncHandler(async (req, res) => {
-  const { title, alt } = req.body || {}
-  const m = await Media.findByIdAndUpdate(req.params.id, { ...(title !== undefined && { title }), ...(alt !== undefined && { alt }) }, { new: true })
+  const { title, alt, orientation, width, height } = req.body || {}
+  const dim = (v) => Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) < 100000
+  const m = await Media.findByIdAndUpdate(req.params.id, {
+    ...(title !== undefined && { title }), ...(alt !== undefined && { alt }),
+    ...((orientation === 'auto' || ORIENTATIONS.includes(orientation)) && { orientation }),
+    // the browser reports the size of formats the server cannot read (e.g. WebM)
+    ...(dim(width) && dim(height) && { width: Math.round(width), height: Math.round(height) }),
+  }, { new: true })
+  scheduleAutoBackup()
   res.json(m)
 }))
 

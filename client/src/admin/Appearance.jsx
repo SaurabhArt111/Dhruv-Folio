@@ -6,9 +6,16 @@ import { useSite } from '../context/SiteContext'
 import { Field, PageHead, Toggle } from './ui/Bits'
 import DropZone from './ui/DropZone'
 import { useToast } from './ui/Toast'
+import ColorField from './ui/ColorField'
+import { toCss, onColor } from '../lib/color'
 
 const GROUPS = ['Display', 'Serif', 'Sans', 'Handwritten', 'Cursive', 'Mono']
 const stackOf = (f) => `"${f.family}", ${FONT_MAP[f.family] ? 'sans-serif' : 'sans-serif'}`
+const THEME_DEFAULTS = {
+  light: { bg: '#f7f9f9', surface: '#ffffff', ink: '#051521', accent: '#4c7272', accent2: '#89b9b2', fill: '#052630' },
+  dark: { bg: '#051521', surface: '#0a2431', ink: '#ced6d6', accent: '#89b9b2', accent2: '#4c7272', fill: '#89b9b2' },
+}
+const COLOR_FIELDS = [['bg', 'Background'], ['surface', 'Cards & panels'], ['ink', 'Text'], ['accent', 'Accent'], ['accent2', 'Accent 2'], ['fill', 'Buttons & filled areas']]
 const sample = { title: 'Loud little posters', subtitle: 'drawn on the train', body: 'I make identities, packaging and print that look like someone cared.', button: 'See the work', nav: 'Home  Work  About' }
 
 export default function Appearance() {
@@ -55,6 +62,8 @@ export default function Appearance() {
       setFonts(await adm('/settings/fonts')); setFam(''); toast('Font uploaded. Pick it from any role below.'); reload()
     } catch (e) { toast(e.message, 'err') } finally { setBusy(false) }
   }
+  const setColor = (mode, key, v) => upd((n) => { n.theme.colors = n.theme.colors || {}; n.theme.colors[mode] = { ...(n.theme.colors[mode] || {}), [key]: v } })
+  const resetColors = (mode) => upd((n) => { n.theme.colors = n.theme.colors || {}; n.theme.colors[mode] = Object.fromEntries(COLOR_FIELDS.map(([k]) => [k, ''])) })
   const delFont = async (f) => { if (await confirm(`Remove the font “${f.family}”?`)) { await adm(`/settings/fonts/${f._id}`, { method: 'DELETE' }); setFonts(await adm('/settings/fonts')); reload() } }
 
   return (
@@ -71,6 +80,30 @@ export default function Appearance() {
           </Field>
         </div>
         <Toggle checked={s.doodles !== false} onChange={(v) => upd((n) => { n.doodles = v })} label="Hand-drawn doodles" />
+      </section>
+
+
+      <section className="panel">
+        <h2>Theme colours <small className="muted">· HEX (#4c7272) or RGB (rgb(76, 114, 114)). Empty = the built-in colour. The footer follows these too.</small></h2>
+        <div className="tcols">
+          {['light', 'dark'].map((mode) => {
+            const cur = s.theme?.colors?.[mode] || {}
+            const val = (k) => toCss(cur[k]) || THEME_DEFAULTS[mode][k]
+            return (
+              <div key={mode} className="tcol">
+                <h3>{mode === 'light' ? 'Light theme' : 'Dark theme'}<button type="button" className="abtn abtn--sm" onClick={() => resetColors(mode)}>Reset</button></h3>
+                <div className="tprev" style={{ background: val('bg'), color: val('ink'), borderColor: `color-mix(in srgb, ${val('ink')} 25%, transparent)` }}>
+                  <b>Loud little posters</b><span>Quiet body text on this background.</span>
+                  <i style={{ background: val('fill'), color: onColor(val('fill')) }}>See the work</i>
+                  <span style={{ color: val('accent'), opacity: 1, fontWeight: 700 }}>An accent-coloured line</span>
+                </div>
+                {COLOR_FIELDS.map(([k, label]) => (
+                  <Field key={k} label={label}><ColorField value={cur[k] || ''} onChange={(v) => setColor(mode, k, v)} allowEmpty placeholder={THEME_DEFAULTS[mode][k]} label={`${mode} ${label}`} /></Field>
+                ))}
+              </div>
+            )
+          })}
+        </div>
       </section>
 
       <section className="panel">
